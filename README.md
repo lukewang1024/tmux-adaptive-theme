@@ -169,6 +169,11 @@ left/right density decisions inspect total name demand; each tab does constant
 work with a fixed number of configured items. Rendering N windows is therefore
 O(N), with no external width worker, cache, or refresh hooks. Hidden configured
 items retain their width allowance so every tab uses the same budget.
+Providers with asynchronous content can supply stable, plain-text templates in
+`@adaptive_cpu_width_probe`, `@adaptive_cpu_compact_width_probe`, or
+`@adaptive_context_suffix_width_probe`. Use enough cells for the widest value
+and keep shell jobs in the display content. `@adaptive_maintenance` runs from
+the painted status bar only.
 
 The session label keeps its key-mode colours: normal uses the accent background,
 prefix uses blue, and OFF uses red, independently of Sidebar visibility.

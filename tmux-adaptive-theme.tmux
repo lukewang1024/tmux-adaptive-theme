@@ -205,6 +205,7 @@ context_state=$(get "@adaptive_context_state" "")
 context_label=$(get "@adaptive_context_label" "")
 context_icon=$(get "@adaptive_context_icon" "#{@adaptive_agent_icon}")
 context_suffix=$(get "@adaptive_context_suffix" "")
+context_suffix_probe=$(get "@adaptive_context_suffix_width_probe" "$context_suffix")
 context_range_open=$(get "@adaptive_context_range_open" "")
 context_range_close=$(get "@adaptive_context_range_close" "")
 context_visible=$(get "@adaptive_context_visible" "#{!=:${context_state},}")
@@ -236,6 +237,8 @@ sess_fg=$c_bg
 sess_full_content="#{?${off_mode},OFF,#{session_name}}"
 sess_compact_content="#{?${off_mode},OFF,#{=4:session_name}}"
 cpu_compact_status=$(get "@adaptive_cpu_compact" "$cpu_status")
+cpu_full_probe=$(get "@adaptive_cpu_width_probe" "$cpu_status")
+cpu_compact_probe=$(get "@adaptive_cpu_compact_width_probe" "$cpu_compact_status")
 for density in full compact; do
   status_layout_begin
   for status_module in $optional_modules; do
@@ -244,19 +247,24 @@ for density in full compact; do
   if [ "$density" = full ]; then
     host_content="${host_icon} #H"
     context_content="${context_icon} ${context_label}"
+    context_probe=$context_content
     if [ -n "$context_suffix" ]; then
       context_content="${context_content}${context_range_close} ${usage_range_open}${context_suffix}${usage_range_close}"
+      context_probe="${context_probe} ${context_suffix_probe}"
     fi
     session_content=$sess_full_content
     cpu_content=$cpu_status
+    cpu_probe=$cpu_full_probe
   else
     host_content=$host_icon
     context_content="${context_icon} ${context_mark}"
+    context_probe=$context_content
     session_content=$sess_compact_content
     cpu_content=$cpu_compact_status
+    cpu_probe=$cpu_compact_probe
   fi
   if [ -n "$cpu_status" ]; then
-    status_layout_item "${density}_cpu" "#{e|>=:#{client_width},${cpu_min_width}}" "$c_sel" "$c_fg" nobold "$cpu_content" "$cpu_range_open" "$cpu_range_close"
+    status_layout_item "${density}_cpu" "#{e|>=:#{client_width},${cpu_min_width}}" "$c_sel" "$c_fg" nobold "$cpu_content" "$cpu_range_open" "$cpu_range_close" "$cpu_probe"
   fi
   for status_slot in 1 2 3; do
     status_icon=$(get "@adaptive_right_action_${status_slot}_icon" "")
@@ -270,10 +278,11 @@ for density in full compact; do
     fi
   done
   status_layout_item "${density}_host" "#{e|>=:#{client_width},${host_min_width}}" "$host_bg" "$host_fg" bold "$host_content" "$host_range_open" "$host_range_close"
-  status_layout_item "${density}_context" "$context_visible" "$context_bg" "$c_bg" bold "$context_content" "$context_range_open" "$context_range_close"
+  status_layout_item "${density}_context" "$context_visible" "$context_bg" "$c_bg" bold "$context_content" "$context_range_open" "$context_range_close" "$context_probe"
   status_layout_end
   t "@adaptive_${density}_right" "${maintenance}${status_layout}"
-  t "@adaptive_${density}_right_width_probe" "${maintenance}${status_width_probe}"
+  # Maintenance runs from the painted status only. Width probes also run per tab.
+  t "@adaptive_${density}_right_width_probe" "$status_width_probe"
   status_layout_begin left
   status_layout_item "${density}_session" 1 "$sess_bg" "$sess_fg" bold "$session_content" "$session_range_open" "$session_range_close"
   for status_slot in 1 2 3; do
@@ -312,7 +321,9 @@ t status-left '#{?#{E:@adaptive_controls_full},#{T:@adaptive_full_left},#{T:@ada
 t status-right '#{?#{E:@adaptive_controls_full},#{T:@adaptive_full_right},#{T:@adaptive_compact_right}}'
 t "@adaptive_status_session_full" "${session_range_open}#[fg=$sess_fg,bg=$sess_bg,bold] ${sess_full_content} ${session_range_close}#[default]"
 t "@adaptive_status_session_compact" "${session_range_open}#[fg=$sess_fg,bg=$sess_bg,bold] ${sess_compact_content} ${session_range_close}#[default]"
-t "window-status-format" "#[fg=$c_bg,bg=$c_bg,nobold,nounderscore,noitalics]#{@pl0}#[fg=$c_fg,bg=$c_bg]#{E:@adaptive_tab_text}#[fg=$c_bg,bg=$c_bg,nobold,nounderscore,noitalics]#{@pl0}"
+# An inactive tab's caps are the bar background. Single-cell blanks preserve
+# their width with fewer style changes on a status redraw.
+t "window-status-format" "#[fg=$c_fg,bg=$c_bg,nobold,nounderscore,noitalics] #{E:@adaptive_tab_text} "
 t "window-status-current-format" "#[fg=$c_bg,bg=$c_sel,nobold,nounderscore,noitalics]#{@pl0}#[fg=$c_fg,bg=$c_sel,nobold]#{E:@adaptive_tab_text}#[fg=$c_sel,bg=$c_bg,nobold,nounderscore,noitalics]#{@pl0}"
 
 # The widgets in status-right come from battery/cpu plugins that tpm may source

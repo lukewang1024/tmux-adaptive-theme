@@ -8,10 +8,11 @@ status_layout_begin() {
   status_previous_visible='#{==:0,1}'
 }
 
-# id, visible format, background, foreground, attributes, content, range open/close
+# id, visible format, background, foreground, attributes, content, range open/close, width probe
 status_layout_item() {
   status_id=$1 status_visible=$2 status_bg=$3 status_fg=$4
   status_attributes=$5 status_content=$6 status_range_open=$7 status_range_close=$8
+  status_probe_content=${9-$status_content}
   case "$status_visible" in
     1) status_visible='#{==:1,1}' ;;
     0) status_visible='#{==:0,1}' ;;
@@ -20,8 +21,8 @@ status_layout_item() {
   # Reserve configured items even when a window-local condition hides them:
   # tab budgets must not depend on which window is currently being formatted.
   # One boundary cell plus both padding cells is a conservative upper bound.
-  if [ -n "$status_content" ] && [ "$status_visible" != '#{==:0,1}' ]; then
-    status_width_probe="${status_width_probe}| ${status_content} "
+  if [ -n "$status_probe_content" ] && [ "$status_visible" != '#{==:0,1}' ]; then
+    status_width_probe="${status_width_probe}| ${status_probe_content} "
   fi
   # Boundaries are outside all mouse ranges. Their colours depend solely on
   # the previous visible surface, regardless of item order or visibility.

@@ -33,10 +33,15 @@ with tempfile.TemporaryDirectory(prefix='adaptive-cost-') as directory:
             ('@adaptive_time_enabled', 'on'), ('@adaptive_time_format', '12:34'),
             ('@adaptive_date_enabled', 'on'), ('@adaptive_date_format', '10/23'),
             ('@adaptive_battery_enabled', 'on'), ('@adaptive_battery', 'BAT84'),
-            ('@adaptive_cpu', 'CPU42 MEM56'), ('@adaptive_cpu_compact', 'CPU42'),
+            ('@adaptive_cpu', "#(printf '%s' 'CPU42 MEM56')"),
+            ('@adaptive_cpu_width_probe', 'CPU100 MEM100'),
+            ('@adaptive_cpu_compact', "#(printf '%s' CPU42)"),
+            ('@adaptive_cpu_compact_width_probe', 'CPU100'),
+            ('@adaptive_maintenance', '#(true)'),
             ('@adaptive_context_state', '#{@test_agent_state}'),
             ('@adaptive_context_label', 'CODING AGENT'),
-            ('@adaptive_context_suffix', 'QUOTA73'),
+            ('@adaptive_context_suffix', '#(printf QUOTA73)'),
+            ('@adaptive_context_suffix_width_probe', 'QUOTA100'),
             ('@adaptive_host_icon', 'HOST'),
         ):
             tmux('set', '-g', key, value)
@@ -56,7 +61,15 @@ with tempfile.TemporaryDirectory(prefix='adaptive-cost-') as directory:
             visited.add(option)
             template = tmux('show-option', '-gqv', option)
             assert '#{W:' not in template, ('tab performs a nested window scan', option)
+            assert '#(' not in template, ('tab launches a status job', option)
             pending.extend(re.findall(r'#\{[ET]:([@A-Za-z0-9_-]+)\}', template))
+
+        full_probe = tmux('show-option', '-gqv', '@adaptive_full_right_width_probe')
+        assert 'CPU100 MEM100' in full_probe and 'QUOTA100' in full_probe, full_probe
+        assert '#(' not in full_probe, full_probe
+        for density in ('full', 'compact'):
+            rendered = tmux('show-option', '-gqv', f'@adaptive_{density}_right')
+            assert rendered.startswith('#(true)'), rendered
 
         for width in (46, 211):
             master, slave = pty.openpty()
